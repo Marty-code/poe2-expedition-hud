@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0d12">
+<title>PoE2 Expedition Command HUD — 1.0.0c</title>
+<style>
+:root{--bg:#090b10;--panel:#121722;--panel2:#181f2c;--line:#293244;--text:#e7edf7;--muted:#98a6ba;--gold:#f3b544;--green:#43d19e;--red:#ff7373;--blue:#65a9ff;--purple:#c49aff;--cyan:#67d5df}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 20% 0%,#182033 0,#090b10 52%);color:var(--text);font:13px/1.45 "Segoe UI",system-ui,sans-serif;min-height:100vh}
+button,input,select{font:inherit}button{border:1px solid #3a4961;background:#253247;color:var(--text);padding:7px 10px;border-radius:6px;cursor:pointer;font-weight:650}button:hover{filter:brightness(1.14)}button.primary{background:#855b13;border-color:#b8872e;color:#fff4d7}button.good{background:#15563f;border-color:#268363}button.danger{background:#58272d;border-color:#88424a}button.ghost{background:#171e2a}
+header{position:sticky;top:0;z-index:5;background:#0c111bdc;backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.brand{font-weight:900;letter-spacing:.7px;color:var(--gold);font-size:14px}.subbrand{color:var(--muted);font-size:11px;margin-top:2px}
+.topstats{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.stat{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:6px 9px;color:var(--muted);font-size:11px}.stat b{color:var(--text);font-size:13px;margin-left:4px}.stat.live b{color:var(--green)}
+nav{display:flex;gap:5px;padding:10px 14px 0;overflow:auto}
+nav button{white-space:nowrap;background:#121824;border-color:var(--line);color:var(--muted);padding:7px 12px}
+nav button.active{color:var(--gold);border-color:#98702b;background:#292315}
+main{padding:12px 14px 28px;max-width:1700px;margin:auto}
+.page{display:none}.page.active{display:block}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.card{background:linear-gradient(160deg,#151c29,#10151e);border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0;box-shadow:0 8px 24px #0002}
+.card h2{font-size:12px;letter-spacing:.9px;text-transform:uppercase;color:var(--gold);margin:0 0 9px;padding-bottom:7px;border-bottom:1px solid var(--line)}
+.card h3{font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+p{margin:5px 0}.muted{color:var(--muted)}.small{font-size:11px}.tiny{font-size:10px}.gold{color:var(--gold)}.green{color:var(--green)}.red{color:var(--red)}.purple{color:var(--purple)}
+.callout{border-left:3px solid var(--blue);background:#1a2638;padding:9px 10px;border-radius:5px;margin:7px 0}
+.callout.warn{border-color:var(--red);background:#2a1a20}.callout.goldbox{border-color:var(--gold);background:#282317}.callout.goodbox{border-color:var(--green);background:#14271f}
+ul{margin:5px 0;padding-left:18px}li{margin:3px 0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}.grow{flex:1;min-width:150px}
+label.field{display:flex;flex-direction:column;gap:4px;color:var(--muted);font-size:11px;min-width:0}
+input[type=text],input[type=number],select{background:#080d15;border:1px solid #344055;color:var(--text);padding:7px 8px;border-radius:6px;min-width:0;width:100%}
+input[type=checkbox]{accent-color:var(--green);width:15px;height:15px;flex:0 0 auto}
+.check{display:flex;gap:8px;align-items:flex-start;background:#192130;padding:8px;border-radius:6px;margin:5px 0;cursor:pointer}.check.done{opacity:.48;text-decoration:line-through}
+.pills{display:flex;gap:5px;flex-wrap:wrap}.pill{font-size:10px;border:1px solid var(--line);border-radius:20px;padding:3px 7px;color:var(--muted)}.pill.good{color:var(--green);border-color:#28664f}.pill.warn{color:var(--gold);border-color:#745b2c}.pill.bad{color:var(--red);border-color:#794047}
+table{width:100%;border-collapse:collapse;font-size:12px}th{text-align:left;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.5px;position:sticky;top:0;background:#141b27;padding:7px 6px}td{border-top:1px solid #283244;padding:7px 6px;vertical-align:middle}.right{text-align:right}.tablewrap{overflow:auto;max-height:440px;border:1px solid var(--line);border-radius:7px}
+.tierSS{color:var(--gold);font-weight:850}.tierS{color:var(--purple);font-weight:800}.tierA{color:var(--green);font-weight:700}
+.progress{height:7px;background:#252e3d;border-radius:20px;overflow:hidden}.progress>span{display:block;height:100%;background:linear-gradient(90deg,#a46e20,#f4c45d);width:0}
+.kpi{background:#0d131e;border:1px solid var(--line);border-radius:8px;padding:9px}.kpi .v{font-size:20px;font-weight:850;color:var(--gold);font-variant-numeric:tabular-nums}.kpi .l{font-size:10px;color:var(--muted);text-transform:uppercase}
+.step{display:grid;grid-template-columns:32px 1fr auto;gap:8px;align-items:center;background:#192130;padding:8px;border-radius:6px;margin:5px 0}.stepno{color:var(--gold);font-weight:900;font-size:15px}
+.explosive{display:grid;grid-template-columns:28px 1fr 1fr 1fr auto;gap:6px;align-items:center;padding:6px;border-bottom:1px solid #263044}.explosive input,.explosive select{padding:5px;font-size:11px}
+hr{border:0;border-top:1px solid var(--line);margin:10px 0}
+footer{padding:10px 14px;color:var(--muted);font-size:10px;text-align:center}
+@media(max-width:950px){.grid.three{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){header{position:static}.grid,.grid.three{grid-template-columns:1fr}main{padding:9px}.explosive{grid-template-columns:24px 1fr 1fr}.explosive .wide{grid-column:2/4}.topstats{width:100%}}
+</style>
+</head>
+<body>
+<header>
+ <div><div class="brand">POE2 // EXPEDITION COMMAND HUD</div><div class="subbrand">CONQUERORS OF WRAECLAST · FULL RELEASE 1.0.0c · BALANCED PROFIT / HOUR</div></div>
+ <div class="topstats">
+  <div class="stat">League <b id="leagueName">Loading…</b></div>
+  <div class="stat live">Market <b id="marketStatus">Not synced</b></div>
+  <div class="stat">Session <b id="sessionClock">00:00</b></div>
+  <button class="primary" id="syncBtn">↻ Sync market</button>
+ </div>
+</header>
+<nav>
+ <button class="active" data-page="overview">01 · Prep</button>
+ <button data-page="maps">02 · Map Expeditions</button>
+ <button data-page="grand">03 · Grand Expedition</button>
+ <button data-page="ocean">04 · Ocean & bosses</button>
+ <button data-page="market">05 · Market</button>
+ <button data-page="profit">06 · Profit log</button>
+</nav>
+<main>
+<section class="page active" id="page-overview">
+ <div class="grid three">
+  <div class="card">
+   <h2>Current patch & scope</h2>
+   <div class="pills"><span class="pill good">Verified for 1.0.0c</span><span class="pill">17 Dec 2026</span><span class="pill warn">Re-check after hotfixes</span></div>
+   <p><b>Expedition is core content.</b> The Runes of Aldur league ended on 7 December; its Expedition systems remain core, but league-only Saga effects should not be treated as available in Conquerors of Wraeclast.</p>
+   <div class="callout goldbox"><b>Important correction:</b> This guide no longer assumes the old fixed “Gold/Power → Bond/Death/Soul → 7+ slots” chain or the old permanent-boon list. The propagated rune slot is random; inspect the in-game highlight before planning around it.</div>
+   <p class="small muted">The new 1.0.0c patch also adds Verisium Alloy rewards for Commanders completing maps while Expedition Tablets are active.</p>
+  </div>
+  <div class="card">
+   <h2>Session quick stats</h2>
+   <div class="grid three">
+    <div class="kpi"><div class="l">Maps / islands</div><div class="v" id="totalRunsTop">0</div></div>
+    <div class="kpi"><div class="l">Net profit</div><div class="v" id="netTop">0.0</div><div class="small muted">Divine equivalent</div></div>
+    <div class="kpi"><div class="l">Profit / hour</div><div class="v" id="rateTop">0.0</div><div class="small muted">Divine equivalent</div></div>
+   </div>
+   <p class="small muted">Figures are calculated from your saved run log, not estimated loot values.</p>
+   <button class="good" data-goto="profit">Open profit tracker →</button>
+  </div>
+  <div class="card">
+   <h2>Build safety profile</h2>
+   <p class="small muted">Tick only mechanics your current character actually relies on. This replaces blanket “never click” advice.</p>
+   <div id="buildChecks">
+    <label class="check"><input type="checkbox" data-build="physical"> <span><b>Physical damage build</b><br><span class="small muted">Avoid physical immunity / severe physical mitigation.</span></span></label>
+    <label class="check"><input type="checkbox" data-build="elemental"> <span><b>Elemental damage build</b><br><span class="small muted">Check each element's immunity / resistance interaction.</span></span></label>
+    <label class="check"><input type="checkbox" data-build="chaos"> <span><b>Chaos damage build</b><br><span class="small muted">Avoid chaos immunity.</span></span></label>
+    <label class="check"><input type="checkbox" data-build="evasion"> <span><b>Evasion-dependent defence</b><br><span class="small muted">Treat “hits cannot be evaded” as a major danger.</span></span></label>
+    <label class="check"><input type="checkbox" data-build="leech"> <span><b>Leech-dependent sustain</b><br><span class="small muted">Avoid modifiers that disable or reduce leech.</span></span></label>
+    <label class="check"><input type="checkbox" data-build="recovery"> <span><b>Life / ES recovery-dependent</b><br><span class="small muted">Check recovery suppression and recovery-rate penalties.</span></span></label>
+   </div>
+   <p class="tiny muted">Profile is saved in this browser. It does not inspect your character automatically.</p>
+  </div>
+ </div>
+ <div class="grid" style="margin-top:10px">
+  <div class="card">
+   <h2>Before you start a map</h2>
+   <div id="prepChecklist">
+    <label class="check"><input type="checkbox"> Confirm map tier and map modifiers are safe for the build.</label>
+    <label class="check"><input type="checkbox"> Check Expedition Atlas passives match the session goal.</label>
+    <label class="check"><input type="checkbox"> Check tablet uses remaining and map eligibility.</label>
+    <label class="check"><input type="checkbox"> Confirm the map has enough room / encounter access to place explosives well.</label>
+    <label class="check"><input type="checkbox"> Decide whether the goal is Logbooks, Verisium, runes, or general loot.</label>
+   </div>
+   <button class="ghost" id="resetPrep">Reset prep checks</button>
+  </div>
+  <div class="card">
+   <h2>Balanced farming priorities</h2>
+   <ol>
+    <li><b>Protect completion rate.</b> Skip a dangerous remnant if it risks a failed encounter or a long recovery.</li>
+    <li><b>Prefer dense Runic Monster markers.</b> Larger markers are more likely to contain Runic Monsters.</li>
+    <li><b>Scale logbook chance only if selling / running Logbooks is part of your loop.</b> The Sown Seeds notable gives 50% increased Logbook drop chance per Runic Modifier.</li>
+    <li><b>Track realised value.</b> Use actual sales or a conservative market value, not every drop's optimistic listing price.</li>
+    <li><b>Measure profit per hour over a meaningful sample.</b> A few lucky islands are not a reliable strategy test.</li>
+   </ol>
+  </div>
+ </div>
+</section>
+
+<section class="page" id="page-maps">
+ <div class="grid">
+  <div class="card">
+   <h2>Expedition tablet rules — maps only</h2>
+   <div class="step"><span class="stepno">1</span><span>1 tablet: adds a Kalguuran Expedition to the map.</span><span class="pill">Base</span></div>
+   <div class="step"><span class="stepno">2</span><span>2 tablets: adds a Verisium Remnant and +35% Expedition density.</span><span class="pill good">Density</span></div>
+   <div class="step"><span class="stepno">3</span><span>3 tablets: adds another Kalguuran Expedition.</span><span class="pill">Extra event</span></div>
+   <div class="step"><span class="stepno">4</span><span>4 tablets: adds another Verisium Remnant and another +35% density.</span><span class="pill good">Maximum</span></div>
+   <div class="callout warn"><b>Do not use map tablets as an Ocean / Grand Expedition strategy.</b> Tablets affect regular maps; they do not work in Grand Expeditions. The fourth tablet slot requires a City map and the relevant Atlas bonus.</div>
+   <p class="small muted">Density increases chests, Monster Flags and Verisium Remnants. The 1.0.0c patch additionally lets Commanders obtain Verisium Alloys from maps completed with Expedition Tablets active.</p>
+  </div>
+  <div class="card">
+   <h2>Explosive placement principles</h2>
+   <ul>
+    <li>Route explosives to include the largest Runic Monster markers you can safely handle.</li>
+    <li>Read every Remnant before committing the chain: its modifiers affect monsters and chests uncovered by the same explosive and subsequent explosives.</li>
+    <li>Do not assume the reward from a Remnant is worth taking its downside. A build-bricking immunity is a hard stop.</li>
+    <li>Prioritise useful reward / monster combinations, then add chests without routing through dangerous modifiers.</li>
+    <li>Kill the unearthed monsters before moving on; explosives wait for most monsters from the previous blast to be killed.</li>
+   </ul>
+   <div class="callout goodbox">If the Expedition Atlas passive <b>Strategic Advantage</b> is allocated, explosives can continue after 50% of monsters are slain and Runic Monsters spawn with 20% less Life. Confirm your allocated option in the Atlas.</div>
+  </div>
+ </div>
+ <div class="grid three" style="margin-top:10px">
+  <div class="card"><h2>Atlas: Logbook focus</h2><b class="green">Sown Seeds</b><p class="small">Runic Monsters have 50% increased chance to drop Expedition Logbooks per Runic Modifier. Strong choice when your measured return comes from Logbooks.</p></div>
+  <div class="card"><h2>Atlas: More encounters</h2><b class="green">Expanding Territory</b><p class="small">Choose between 10% chance for an additional Verisium Remnant encounter or 25% increased chance of Expedition encounters.</p></div>
+  <div class="card"><h2>Atlas: Remnant scaling</h2><b class="green">Gaining Traction</b><p class="small">Verisium Remnants have 50% increased Monster Rarity per Remnant completed in the area. Useful only if you can handle the scaling efficiently.</p></div>
+  <div class="card"><h2>Atlas: Grand Expedition</h2><b class="green">The Quest Continues</b><p class="small">Grand Expeditions may have up to 3 modifiers and gain +1 Area Level. More reward potential comes with a harder area.</p></div>
+  <div class="card"><h2>Atlas: rune propagation</h2><b class="green">Double or Nothing</b><p class="small">Choose +25% chance to add an additional Runic Modifier, no Runic Modifiers, or no change. Choose based on build safety and reward target.</p></div>
+  <div class="card"><h2>Atlas: biome choice</h2><b class="green">Cultivate the Sea</b><p class="small">Ocean and Island areas also count as one selected biome: Water, Mountain, Grass, Forest, Swamp or Desert. Select the biome that matches your target.</p></div>
+ </div>
+</section>
+
+<section class="page" id="page-grand">
+ <div class="grid">
+  <div class="card">
+   <h2>Grand Expedition — confirmed basics</h2>
+   <div class="pills"><span class="pill good">15 explosives</span><span class="pill">Ocean Biome / Logbook</span><span class="pill">1–2 area modifiers baseline</span></div>
+   <p>Use a Logbook at the Atlas ocean edge to reveal an Ocean Biome. Each section has at least one Grand Expedition. These are larger Expeditions with special Remnants, reward features and possible underground areas.</p>
+   <div class="callout warn"><b>Tablets do not work in Grand Expeditions.</b> Do not waste map tablets here. Grand Expedition area modifiers are separate from map tablet modifiers.</div>
+   <p class="small muted">With The Quest Continues allocated, Grand Expeditions may have up to 3 modifiers and +1 Area Level.</p>
+  </div>
+  <div class="card">
+   <h2>15-explosive chain planner</h2>
+   <p class="small muted">Use this as a planning / memory aid. The game decides which rune slot propagates; inspect the highlighted slot in the recipe UI. This planner does not simulate hidden game state.</p>
+   <div class="row between"><span class="small muted">Explosives planned</span><b id="chainCount">0 / 15</b></div>
+   <div class="progress"><span id="chainProgress"></span></div>
+   <div id="chainRows"></div>
+   <div class="row"><button class="ghost" id="clearChain">Clear chain</button><button class="good" id="completeChain">Mark all placed</button></div>
+  </div>
+ </div>
+ <div class="grid" style="margin-top:10px">
+  <div class="card">
+   <h2>What to record while planning</h2>
+   <ul>
+    <li><b>Remnant slots:</b> note high-slot remnants and any special rune / reward recipe.</li>
+    <li><b>Propagation:</b> record the rune slot actually highlighted by the game after completing the Remnant.</li>
+    <li><b>Reward targets:</b> prioritise high-value markers, chests and special encounters without crossing a build-bricking modifier.</li>
+    <li><b>Boss / underground:</b> check entrances and special markers before detonating the final chain.</li>
+   </ul>
+  </div>
+  <div class="card">
+   <h2>Build-safe remnant check</h2>
+   <p class="small muted">A universal fixed “never click” list is misleading: danger depends on damage type and defence mechanics. Apply the profile on the Prep tab.</p>
+   <div class="callout warn">Hard stop: an immunity to your primary damage type. Conditional danger: cannot evade, disabled leech, recovery penalties, ailment / critical / armour modifiers that specifically counter your character.</div>
+   <p class="small">If unsure, skip the modifier. A slightly lower-value completed island usually beats a failed or slow encounter for profit per hour.</p>
+  </div>
+ </div>
+</section>
+
+<section class="page" id="page-ocean">
+ <div class="grid">
+  <div class="card">
+   <h2>Ocean reveal & rumour workflow</h2>
+   <ol>
+    <li>Carry a Logbook and finish a map at the edge of the ocean on the Atlas.</li>
+    <li>Click the ocean edge to reveal a section of islands.</li>
+    <li>Read the available Rumours before choosing the reveal / route.</li>
+    <li>Use Rumours as clues, not guaranteed tier rankings. They can point to leaders or special island features.</li>
+    <li>Run the Grand Expedition; record the island, modifiers, time and realised loot.</li>
+   </ol>
+   <div class="callout goldbox"><b>Important correction:</b> Aldur's Saga is league-specific to Runes of Aldur and is not part of the current Conquerors of Wraeclast league loop. The old “pop Saga before third X” advice is removed.</div>
+  </div>
+  <div class="card">
+   <h2>Core Expedition progression route</h2>
+   <div id="bossProgress"></div>
+   <p class="small muted">This is the verified Logbook quest chain, not a farming tier list.</p>
+   <button class="ghost" id="resetBosses">Reset progression</button>
+  </div>
+ </div>
+ <div class="card" style="margin-top:10px">
+  <h2>Island / special encounter notes</h2>
+  <div class="grid three">
+   <div><b>Medved</b><p class="small">Sprawling Jungle. Makoru's first Logbook route; drops Vorana's Logbook.</p></div>
+   <div><b>Vorana</b><p class="small">Mournful Cliffside. Drops Uhtred's Logbook.</p></div>
+   <div><b>Uhtred</b><p class="small">Secluded Temple. Drops Olroth's Logbook.</p></div>
+   <div><b>Olroth</b><p class="small">Obscure Island, tier 14+. Drops the Shattered Triskelion.</p></div>
+   <div><b>Triskelion Reforged</b><p class="small">Runeforge the Shattered Triskelion at the Verisium Anvil; the process is free.</p></div>
+   <div><b>The Aberration</b><p class="small">Makoru sails you to the Verisium Crater for the final encounter.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="page" id="page-market">
+ <div class="grid">
+  <div class="card">
+   <h2>Live economy feed</h2>
+   <div class="row"><span class="pill" id="marketLeaguePill">League: pending</span><span class="pill" id="marketTimePill">No successful sync yet</span></div>
+   <p class="small">Reads poe.ninja's documented PoE2 economy exchange overview for Currency, Expedition, Runes and Verisium. Prices are shown in the API's primary reference currency, not assumed to be Chaos or Divine.</p>
+   <div class="callout warn"><b>Market caveat:</b> poe.ninja updates PoE2 economy data roughly hourly. The public API is best-effort, not a guaranteed service; a browser privacy setting, CORS policy or temporary API issue may prevent this local HTML file from syncing.</div>
+   <div class="row"><button class="primary" id="marketSync">Sync now</button><label class="field grow">Filter items<input type="text" id="marketFilter" placeholder="Search runes, expedition currency…"></label></div>
+  </div>
+  <div class="card">
+   <h2>How to interpret value</h2>
+   <p><b>Use trade volume and listing count as context.</b> A high estimated price with very few listings or low volume may not be a reliable quick-sale value.</p>
+   <p><b>Use realised sales in the profit log.</b> For a balanced profit/hour strategy, count items at the price you can actually sell them for, not the highest listing.</p>
+   <p class="small muted">The market list is not a recommendation to buy or sell; it is a price reference for farming decisions.</p>
+  </div>
+ </div>
+ <div class="card" style="margin-top:10px">
+  <div class="row between"><h2 style="border:0;margin:0">Market items</h2><span class="small muted" id="marketCount">0 items</span></div>
+  <div class="tablewrap"><table><thead><tr><th>Category</th><th>Item</th><th class="right">Value</th><th class="right">Trend</th><th class="right">Volume / listings</th></tr></thead><tbody id="marketBody"><tr><td colspan="5" class="muted">Press Sync now to retrieve current prices.</td></tr></tbody></table></div>
+ </div>
+</section>
+
+<section class="page" id="page-profit">
+ <div class="grid three">
+  <div class="kpi"><div class="l">Recorded runs</div><div class="v" id="runCount">0</div></div>
+  <div class="kpi"><div class="l">Net profit</div><div class="v" id="netProfit">0.00 Div</div></div>
+  <div class="kpi"><div class="l">Net profit / hour</div><div class="v" id="profitRate">0.00 Div/h</div></div>
+ </div>
+ <div class="grid" style="margin-top:10px">
+  <div class="card">
+   <h2>Add a completed map or island</h2>
+   <div class="grid">
+    <label class="field">Run type<select id="runType"><option>Map Expedition</option><option>Grand Expedition</option><option>Other</option></select></label>
+    <label class="field">Label<input id="runLabel" type="text" placeholder="e.g. T16 map / Fallen Star island"></label>
+    <label class="field">Gross loot (Div)<input id="runGross" type="number" min="0" step="0.01" value="0"></label>
+    <label class="field">Costs (Div)<input id="runCost" type="number" min="0" step="0.01" value="0"></label>
+    <label class="field">Time (minutes)<input id="runMinutes" type="number" min="1" step="1" value="10"></label>
+    <label class="field">Notes<input id="runNotes" type="text" placeholder="Logbooks, runes, boss drop…"></label>
+   </div>
+   <div class="callout goodbox">Net = gross loot − costs. Profit/hour is calculated from total recorded minutes, so a quick low-value map and a slow high-value island can be compared fairly.</div>
+   <button class="good" id="addRun">Add run to log</button>
+  </div>
+  <div class="card">
+   <h2>Session timer</h2>
+   <div class="kpi"><div class="l">Elapsed time</div><div class="v" id="timerLarge">00:00:00</div></div>
+   <div class="row" style="margin-top:8px"><button class="good" id="startTimer">Start / resume</button><button class="ghost" id="pauseTimer">Pause</button><button class="danger" id="resetTimer">Reset timer</button></div>
+   <p class="small muted">Timer and run history are stored in this browser. Export a CSV if you want to keep a separate copy.</p>
+   <div class="row"><button id="exportCsv">Export CSV</button><button class="danger" id="clearRuns">Clear run history</button></div>
+  </div>
+ </div>
+ <div class="card" style="margin-top:10px">
+  <div class="row between"><h2 style="border:0;margin:0">Run history</h2><span class="small muted" id="historyCount">0 entries</span></div>
+  <div class="tablewrap"><table><thead><tr><th>Type / label</th><th class="right">Gross</th><th class="right">Costs</th><th class="right">Net</th><th class="right">Minutes</th><th>Notes</th><th></th></tr></thead><tbody id="historyBody"><tr><td colspan="7" class="muted">No runs recorded yet.</td></tr></tbody></table></div>
+ </div>
+</section>
+</main>
+<footer>Unofficial fan-made companion. Always verify the live in-game modifier text and current trade values. PoE2 / Path of Exile are trademarks of Grinding Gear Games.</footer>
+
+<script>
+"use strict";
+const API = "/api";
+const REFRESH_MS = 60 * 60 * 1000;
+const STORAGE_KEY = "poe2-expedition-command-10c";
+let leagueId = "Conquerors of Wraeclast";
+let marketItems = [];
+let sessionStartedAt = Date.now();
+let elapsedBeforePause = 0;
+let timerRunning = true;
+let runs = [];
+let chainState = [];
+const $ = id => document.getElementById(id);
+
+function safeLoad() {
+  try {
+    const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    runs = Array.isArray(data.runs) ? data.runs : [];
+    chainState = Array.isArray(data.chainState) ? data.chainState : [];
+    timerRunning = data.timerRunning !== false;
+    const savedElapsed = Number(data.timerElapsed) || 0;
+    elapsedBeforePause = timerRunning ? 0 : savedElapsed;
+    sessionStartedAt = timerRunning ? Date.now() - savedElapsed * 1000 : Date.now();
+    document.querySelectorAll("[data-build]").forEach(el => {
+      el.checked = !!(data.build && data.build[el.dataset.build]);
+    });
+  } catch (_) { runs = []; chainState = []; }
+}
+function persist() {
+  const build = {};
+  document.querySelectorAll("[data-build]").forEach(el => build[el.dataset.build] = el.checked);
+  const timerElapsed = getElapsedSeconds();
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({runs,chainState,build,elapsedBeforePause,timerRunning,timerElapsed})); } catch (_) {}
+}
+function getElapsedSeconds() {
+  return timerRunning ? elapsedBeforePause + Math.max(0, Math.floor((Date.now()-sessionStartedAt)/1000)) : elapsedBeforePause;
+}
+function fmtClock(seconds, hours=true) {
+  const h = Math.floor(seconds/3600), m = Math.floor((seconds%3600)/60), s = seconds%60;
+  return hours ? [h,m,s].map(n=>String(n).padStart(2,"0")).join(":") : String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(s).padStart(2,"0");
+}
+function tickTimer() {
+  const seconds = getElapsedSeconds();
+  $("sessionClock").textContent = fmtClock(seconds,false);
+  $("timerLarge").textContent = fmtClock(seconds,true);
+}
+function startTimer() { if (!timerRunning) { sessionStartedAt=Date.now(); timerRunning=true; persist(); } }
+function pauseTimer() { if (timerRunning) { elapsedBeforePause=getElapsedSeconds(); timerRunning=false; persist(); } }
+function resetTimer() { elapsedBeforePause=0; sessionStartedAt=Date.now(); timerRunning=true; persist(); tickTimer(); }
+
+function navTo(page) {
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
+  document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+page));
+}
+document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>navTo(b.dataset.page)));
+document.querySelectorAll("[data-goto]").forEach(b=>b.addEventListener("click",()=>navTo(b.dataset.goto)));
+
+function wireChecks(container) {
+  $(container).querySelectorAll('input[type="checkbox"]').forEach(input=>{
+    input.addEventListener("change",()=>{input.closest(".check")?.classList.toggle("done",input.checked);});
+  });
+}
+wireChecks("prepChecklist");
+wireChecks("buildChecks");
+document.querySelectorAll("[data-build]").forEach(el=>el.addEventListener("change",persist));
+$("resetPrep").addEventListener("click",()=>{$("prepChecklist").querySelectorAll("input").forEach(i=>{i.checked=false;i.closest(".check").classList.remove("done");});});
+document.querySelectorAll("[data-build]").forEach(el=>el.closest(".check").classList.toggle("done",el.checked));
+
+/* Grand Expedition chain planner: manual planning only; propagation is game-selected. */
+const targetOptions = ["— target —","Runic monsters","Rare / special chest","Currency chest","Rune / runeshape reward","Underground entrance","Boss / special marker","Verisium / oil feature"];
+function renderChain() {
+  const root=$("chainRows"); root.replaceChildren();
+  for(let i=0;i<15;i++){
+    const s=chainState[i] || {placed:false,target:"",remnant:"",prop:""};
+    const row=document.createElement("div"); row.className="explosive";
+    const no=document.createElement("b"); no.className="gold"; no.textContent=String(i+1).padStart(2,"0");
+    const target=document.createElement("select"); target.className="wide";
+    targetOptions.forEach(v=>{const o=document.createElement("option");o.value=v==="— target —"?"":v;o.textContent=v;target.appendChild(o);});
+    target.value=s.target||"";
+    const rem=document.createElement("input");rem.type="text";rem.placeholder="Remnant / note";rem.value=s.remnant||"";
+    const prop=document.createElement("input");prop.type="text";prop.placeholder="Rune slot highlighted";prop.value=s.prop||"";
+    const done=document.createElement("input");done.type="checkbox";done.checked=!!s.placed;done.title="Explosive placed";
+    [target,rem,prop,done].forEach(el=>el.addEventListener("change",()=>{
+      chainState[i]={placed:done.checked,target:target.value,remnant:rem.value,prop:prop.value};updateChainProgress();persist();
+    }));
+    row.append(no,target,rem,prop,done);root.appendChild(row);
+  }
+  updateChainProgress();
+}
+function updateChainProgress() {
+  const count=chainState.filter(x=>x&&x.placed).length;
+  $("chainCount").textContent=count+" / 15";
+  $("chainProgress").style.width=(count/15*100)+"%";
+}
+$("clearChain").addEventListener("click",()=>{chainState=[];renderChain();persist();});
+$("completeChain").addEventListener("click",()=>{chainState=Array.from({length:15},(_,i)=>({...chainState[i],placed:true}));renderChain();persist();});
+
+/* Core Expedition progression chain, verified against 1.0 guide data. */
+const bosses=[
+ ["Medved, the Fallen Seer","Sprawling Jungle","Makoru's first Logbook; drops Vorana's Logbook."],
+ ["Vorana, Last to Fall","Mournful Cliffside","Drops Uhtred's Logbook."],
+ ["Uhtred, the Stardrinker","Secluded Temple","Drops Olroth's Logbook."],
+ ["Olroth, Origin of the Fall","Obscure Island · Tier 14+","Drops the Shattered Triskelion."],
+ ["Triskelion Reforged","Verisium Anvil","Runeforge the Shattered Triskelion; free."],
+ ["The Aberration","Verisium Crater","Makoru sails you to the final encounter."]
+];
+let bossDone=[];
+function renderBosses(){
+ const root=$("bossProgress");root.replaceChildren();
+ bosses.forEach((b,i)=>{
+  const lab=document.createElement("label");lab.className="check"+(bossDone[i]?" done":"");
+  const cb=document.createElement("input");cb.type="checkbox";cb.checked=!!bossDone[i];
+  cb.addEventListener("change",()=>{bossDone[i]=cb.checked;renderBosses();persistBosses();});
+  const span=document.createElement("span");span.innerHTML="<b>"+(i+1)+". "+b[0]+"</b><br><span class='small muted'>"+b[1]+" — "+b[2]+"</span>";
+  lab.append(cb,span);root.appendChild(lab);
+ });
+}
+function persistBosses(){try{localStorage.setItem(STORAGE_KEY+"-bosses",JSON.stringify(bossDone));}catch(_){}}
+$("resetBosses").addEventListener("click",()=>{bossDone=[];renderBosses();persistBosses();});
+
+/* Same-origin Render proxy for poe.ninja. League and primary currency are discovered, never hardcoded. */
+async function getJson(url) {
+ const res=await fetch(url,{headers:{"Accept":"application/json"}});
+ if(!res.ok) throw new Error("HTTP "+res.status);
+ return res.json();
+}
+function itemNameMap(core) {
+ const map=new Map();
+ (core?.items||[]).forEach(x=>{if(x&&x.id!=null)map.set(String(x.id),x.name||String(x.id));});
+ return map;
+}
+function sparkTrend(values) {
+ if(!Array.isArray(values)||values.length<2)return "—";
+ const nums=values.map(x=>Number(typeof x==="object"?(x.value??x.y??x):x)).filter(Number.isFinite);
+ if(nums.length<2)return "—";
+ const first=nums[0], last=nums[nums.length-1];
+ if(Math.abs(last-first)<0.0001)return "→";
+ if(first===0)return last>0?"▲":"▼";
+ const pct=((last-first)/Math.abs(first))*100;
+ return (pct>0?"▲ ":"▼ ")+Math.abs(pct).toFixed(1)+"%";
+}
+function normalizeMarket(data,category) {
+ if(!data||!Array.isArray(data.lines))return [];
+ const names=itemNameMap(data.core);
+ return data.lines.map(line=>{
+  const name=line.name||line.currencyTypeName||line.baseType||names.get(String(line.id))||String(line.id??"Unknown");
+  const value=Number(line.primaryValue);
+  const volume=Number(line.volumePrimaryValue);
+  const listings=Number(line.listingCount);
+  const trend=sparkTrend(line.sparkline||line.sparkLine);
+  return {category,name,value,volume,listingCount:listings,trend};
+ }).filter(x=>x.name!=="Unknown"&&Number.isFinite(x.value)&&x.value>0);
+}
+async function syncMarket() {
+ $("marketStatus").textContent="Syncing…";
+ $("marketLeaguePill").textContent="League: discovering";
+ try {
+  const leagues=await getJson(API+"/leagues");
+  const selected=Array.isArray(leagues)?(leagues.find(x=>x.name==="Conquerors of Wraeclast")||leagues[0]):null;
+  if(!selected)throw new Error("No active league returned");
+  leagueId=selected.id;
+  $("leagueName").textContent=selected.name;
+  $("marketLeaguePill").textContent="League: "+selected.name;
+  const types=["Currency","Expedition","Runes","Verisium"];
+  const results=await Promise.allSettled(types.map(type=>getJson(API+"/exchange/current/overview?league="+encodeURIComponent(leagueId)+"&type="+encodeURIComponent(type))));
+  const next=[];
+  let primary="reference currency";
+  results.forEach((r,i)=>{
+   if(r.status==="fulfilled"){
+    if(r.value.core?.primary)primary=r.value.core.primary;
+    next.push(...normalizeMarket(r.value,types[i]));
+   }
+  });
+  if(!next.length)throw new Error("No category returned price lines");
+  marketItems=next;
+  window.marketPrimary=primary;
+  renderMarket();
+  const now=new Date();
+  $("marketStatus").textContent="Live · "+now.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+  $("marketTimePill").textContent="Updated "+now.toLocaleString();
+ } catch(err) {
+  $("marketStatus").textContent="Unavailable";
+  $("marketTimePill").textContent="Sync failed — "+err.message;
+  if(!marketItems.length)$("marketBody").innerHTML='<tr><td colspan="5" class="muted">Live feed unavailable. Open the file in a browser with network access, then retry. No placeholder prices are shown as live.</td></tr>';
+ }
+}
+function renderMarket() {
+ const filter=$("marketFilter").value.toLowerCase().trim();
+ const rows=marketItems.filter(x=>(x.name+" "+x.category).toLowerCase().includes(filter)).sort((a,b)=>b.value-a.value);
+ $("marketCount").textContent=rows.length+" items · values in "+(window.marketPrimary||"API reference currency");
+ const body=$("marketBody");body.replaceChildren();
+ rows.forEach(item=>{
+  const tr=document.createElement("tr");
+  const cells=[item.category,item.name,item.value.toFixed(2)+" "+(window.marketPrimary||"ref"),item.trend,
+   (Number.isFinite(item.volume)?item.volume.toFixed(1):"—")+" / "+(Number.isFinite(item.listingCount)?item.listingCount:"—")];
+  cells.forEach((value,i)=>{const td=document.createElement("td");td.textContent=value;if(i===2||i===3||i===4)td.className="right";if(i===3&&String(value).startsWith("▲"))td.classList.add("green");if(i===3&&String(value).startsWith("▼"))td.classList.add("red");tr.appendChild(td);});
+  body.appendChild(tr);
+ });
+}
+$("marketSync").addEventListener("click",syncMarket);
+$("syncBtn").addEventListener("click",syncMarket);
+$("marketFilter").addEventListener("input",renderMarket);
+
+/* Run ledger in Divine-equivalent units entered by the player. */
+function totals() {
+ const gross=runs.reduce((a,r)=>a+r.gross,0),cost=runs.reduce((a,r)=>a+r.cost,0),minutes=runs.reduce((a,r)=>a+r.minutes,0);
+ const net=gross-cost,rate=minutes>0?net/(minutes/60):0;
+ return {gross,cost,net,minutes,rate};
+}
+function renderRuns() {
+ const t=totals();
+ $("runCount").textContent=String(runs.length);
+ $("netProfit").textContent=t.net.toFixed(2)+" Div";
+ $("profitRate").textContent=t.rate.toFixed(2)+" Div/h";
+ $("totalRunsTop").textContent=String(runs.length);
+ $("netTop").textContent=t.net.toFixed(1);
+ $("rateTop").textContent=t.rate.toFixed(1);
+ $("historyCount").textContent=runs.length+" entries";
+ const body=$("historyBody");body.replaceChildren();
+ if(!runs.length){body.innerHTML='<tr><td colspan="7" class="muted">No runs recorded yet.</td></tr>';return;}
+ runs.forEach((r,i)=>{
+  const tr=document.createElement("tr");
+  [r.type+(r.label?" · "+r.label:""),r.gross.toFixed(2),r.cost.toFixed(2),(r.gross-r.cost).toFixed(2),String(r.minutes),r.notes||""].forEach((v,j)=>{
+   const td=document.createElement("td");td.textContent=v;if(j>=1&&j<=4)td.className="right";tr.appendChild(td);
+  });
+  const td=document.createElement("td");const del=document.createElement("button");del.className="danger";del.textContent="×";del.title="Delete run";del.addEventListener("click",()=>{runs.splice(i,1);persist();renderRuns();});td.appendChild(del);tr.appendChild(td);body.appendChild(tr);
+ });
+}
+$("addRun").addEventListener("click",()=>{
+ const gross=Number($("runGross").value),cost=Number($("runCost").value),minutes=Number($("runMinutes").value);
+ if(!Number.isFinite(gross)||!Number.isFinite(cost)||!Number.isFinite(minutes)||gross<0||cost<0||minutes<=0){alert("Enter valid non-negative loot and costs, and time greater than zero.");return;}
+ runs.push({type:$("runType").value,label:$("runLabel").value.trim(),gross,cost,minutes,notes:$("runNotes").value.trim(),date:new Date().toISOString()});
+ ["runLabel","runNotes"].forEach(id=>$(id).value="");$("runGross").value="0";$("runCost").value="0";
+ persist();renderRuns();
+});
+$("startTimer").addEventListener("click",startTimer);
+$("pauseTimer").addEventListener("click",pauseTimer);
+$("resetTimer").addEventListener("click",resetTimer);
+$("clearRuns").addEventListener("click",()=>{if(confirm("Delete all recorded farming runs from this browser?")){runs=[];persist();renderRuns();}});
+$("exportCsv").addEventListener("click",()=>{
+ const rows=[["Date","Type","Label","Gross Div","Costs Div","Net Div","Minutes","Notes"],...runs.map(r=>[r.date,r.type,r.label,r.gross,r.cost,r.gross-r.cost,r.minutes,r.notes])];
+ const csv=rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
+ const blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="poe2-expedition-farming-log.csv";a.click();URL.revokeObjectURL(url);
+});
+
+safeLoad();
+renderChain();
+try{bossDone=JSON.parse(localStorage.getItem(STORAGE_KEY+"-bosses")||"[]");}catch(_){bossDone=[];}
+renderBosses();
+renderRuns();
+tickTimer();
+setInterval(()=>{tickTimer();persist();},1000);
+syncMarket();
+setInterval(syncMarket,REFRESH_MS);
+document.addEventListener("keydown",e=>{
+ if(e.target.matches("input,select,textarea"))return;
+ if(e.key==="1")navTo("overview");
+ if(e.key==="2")navTo("maps");
+ if(e.key==="3")navTo("grand");
+ if(e.key==="4")navTo("ocean");
+ if(e.key==="5")navTo("market");
+ if(e.key==="6")navTo("profit");
+});
+</script>
+</body>
+</html>

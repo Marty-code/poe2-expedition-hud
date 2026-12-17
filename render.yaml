@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: poe2-expedition-hud
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeploy: true

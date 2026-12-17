@@ -1,0 +1,9 @@
+{
+  "name": "poe2-expedition-command-hud",
+  "version": "1.0.1",
+  "private": true,
+  "description": "Path of Exile 2 Expedition HUD with a cached server-side poe.ninja economy proxy",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=20" }
+}
