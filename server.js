@@ -43,7 +43,7 @@ async function cachedPoeNinja(url, key, ttl) {
 
   const headers = {
     'Accept': 'application/json',
-    'User-Agent': 'PoE2-Expedition-Command-HUD/1.0.1 (community farming companion)'
+    'User-Agent': 'PoE2-Expedition-Command-HUD/1.1.0 (community farming companion)'
   };
   if (existing?.etag) headers['If-None-Match'] = existing.etag;
   if (existing?.lastModified) headers['If-Modified-Since'] = existing.lastModified;

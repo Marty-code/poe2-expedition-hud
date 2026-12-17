@@ -1,9 +1,13 @@
 {
   "name": "poe2-expedition-command-hud",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "private": true,
-  "description": "Path of Exile 2 Expedition HUD with a cached server-side poe.ninja economy proxy",
+  "description": "PoE2 Expedition Command HUD with expected-value route calculator, build warnings, run analytics and cached poe.ninja market proxy",
   "main": "server.js",
-  "scripts": { "start": "node server.js" },
-  "engines": { "node": ">=20" }
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
 }

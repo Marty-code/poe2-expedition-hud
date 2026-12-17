@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b0d12">
-<title>PoE2 Expedition Command HUD — 1.0.0c</title>
+<title>PoE2 Expedition Command HUD — 1.0.0c Hotfix 3</title>
 <style>
 :root{--bg:#090b10;--panel:#121722;--panel2:#181f2c;--line:#293244;--text:#e7edf7;--muted:#98a6ba;--gold:#f3b544;--green:#43d19e;--red:#ff7373;--blue:#65a9ff;--purple:#c49aff;--cyan:#67d5df}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 20% 0%,#182033 0,#090b10 52%);color:var(--text);font:13px/1.45 "Segoe UI",system-ui,sans-serif;min-height:100vh}
@@ -46,7 +46,7 @@ footer{padding:10px 14px;color:var(--muted);font-size:10px;text-align:center}
 </head>
 <body>
 <header>
- <div><div class="brand">POE2 // EXPEDITION COMMAND HUD</div><div class="subbrand">CONQUERORS OF WRAECLAST · FULL RELEASE 1.0.0c · BALANCED PROFIT / HOUR</div></div>
+ <div><div class="brand">POE2 // EXPEDITION COMMAND HUD</div><div class="subbrand">CONQUERORS OF WRAECLAST · 1.0.0c HOTFIX 3 · BALANCED PROFIT / HOUR</div></div>
  <div class="topstats">
   <div class="stat">League <b id="leagueName">Loading…</b></div>
   <div class="stat live">Market <b id="marketStatus">Not synced</b></div>
@@ -59,8 +59,9 @@ footer{padding:10px 14px;color:var(--muted);font-size:10px;text-align:center}
  <button data-page="maps">02 · Map Expeditions</button>
  <button data-page="grand">03 · Grand Expedition</button>
  <button data-page="ocean">04 · Ocean & bosses</button>
- <button data-page="market">05 · Market</button>
- <button data-page="profit">06 · Profit log</button>
+ <button data-page="decision">05 · Decision lab</button>
+ <button data-page="market">06 · Market</button>
+ <button data-page="profit">07 · Profit log</button>
 </nav>
 <main>
 <section class="page active" id="page-overview">
@@ -93,7 +94,11 @@ footer{padding:10px 14px;color:var(--muted);font-size:10px;text-align:center}
     <label class="check"><input type="checkbox" data-build="leech"> <span><b>Leech-dependent sustain</b><br><span class="small muted">Avoid modifiers that disable or reduce leech.</span></span></label>
     <label class="check"><input type="checkbox" data-build="recovery"> <span><b>Life / ES recovery-dependent</b><br><span class="small muted">Check recovery suppression and recovery-rate penalties.</span></span></label>
    </div>
-   <p class="tiny muted">Profile is saved in this browser. It does not inspect your character automatically.</p>
+   <div class="callout warn" id="dangerResult" aria-live="polite">Select your build profile, then paste or type a Remnant modifier below to check for possible conflicts.</div>
+   <label class="field">Remnant / monster modifier text
+    <input type="text" id="modifierScan" placeholder="Paste the in-game modifier text here">
+   </label>
+   <p class="tiny muted">Keyword-assisted warning only. It cannot understand every modifier, build interaction or wording variant; always read the in-game text. Profile is saved in this browser.</p>
   </div>
  </div>
  <div class="grid" style="margin-top:10px">
@@ -141,7 +146,7 @@ footer{padding:10px 14px;color:var(--muted);font-size:10px;text-align:center}
     <li>Prioritise useful reward / monster combinations, then add chests without routing through dangerous modifiers.</li>
     <li>Kill the unearthed monsters before moving on; explosives wait for most monsters from the previous blast to be killed.</li>
    </ul>
-   <div class="callout goodbox">If the Expedition Atlas passive <b>Strategic Advantage</b> is allocated, explosives can continue after 50% of monsters are slain and Runic Monsters spawn with 20% less Life. Confirm your allocated option in the Atlas.</div>
+   <div class="callout goodbox"><b>Strategic Advantage is a choice, not both bonuses at once:</b> select either the speed option (explosives continue after 50% of monsters are slain) or the impact option (Runic Monsters spawn with an additional 20% of Life missing). Check which option you allocated.</div>
   </div>
  </div>
  <div class="grid three" style="margin-top:10px">
@@ -150,6 +155,8 @@ footer{padding:10px 14px;color:var(--muted);font-size:10px;text-align:center}
   <div class="card"><h2>Atlas: Remnant scaling</h2><b class="green">Gaining Traction</b><p class="small">Verisium Remnants have 50% increased Monster Rarity per Remnant completed in the area. Useful only if you can handle the scaling efficiently.</p></div>
   <div class="card"><h2>Atlas: Grand Expedition</h2><b class="green">The Quest Continues</b><p class="small">Grand Expeditions may have up to 3 modifiers and gain +1 Area Level. More reward potential comes with a harder area.</p></div>
   <div class="card"><h2>Atlas: rune propagation</h2><b class="green">Double or Nothing</b><p class="small">Choose +25% chance to add an additional Runic Modifier, no Runic Modifiers, or no change. Choose based on build safety and reward target.</p></div>
+  <div class="card"><h2>Atlas: extra modifier value</h2><b class="green">Calculated Investment</b><p class="small">Choose one additional Runic Modifier bonus: 25% chance Remnants count as affected by a Power Rune, 5% increased monster experience per Runic Modifier, or 1% increased item quantity from monsters per Runic Modifier. For farming value, the item-quantity option is the relevant one to test.</p></div>
+  <div class="card"><h2>Atlas: bonus Logbook source</h2><b class="green">Face the Past</b><p class="small">Allows the Tomb of the Fallen Knight to appear in Expeditions. Treat it as an additional chance-based Logbook route, not a guaranteed encounter in every map.</p></div>
   <div class="card"><h2>Atlas: biome choice</h2><b class="green">Cultivate the Sea</b><p class="small">Ocean and Island areas also count as one selected biome: Water, Mountain, Grass, Forest, Swamp or Desert. Select the biome that matches your target.</p></div>
  </div>
 </section>
@@ -214,12 +221,61 @@ footer{padding:10px 14px;color:var(--muted);font-size:10px;text-align:center}
  <div class="card" style="margin-top:10px">
   <h2>Island / special encounter notes</h2>
   <div class="grid three">
+   <div><b>Styrn, Fallen Knight of Aldur</b><p class="small">Tomb of the Fallen Knight, enabled by Face the Past. Community guide data reports a guaranteed Logbook from Styrn when the tomb appears; this is a chance-based map encounter, not a guaranteed drop per map.</p></div>
    <div><b>Medved</b><p class="small">Sprawling Jungle. Makoru's first Logbook route; drops Vorana's Logbook.</p></div>
    <div><b>Vorana</b><p class="small">Mournful Cliffside. Drops Uhtred's Logbook.</p></div>
    <div><b>Uhtred</b><p class="small">Secluded Temple. Drops Olroth's Logbook.</p></div>
    <div><b>Olroth</b><p class="small">Obscure Island, tier 14+. Drops the Shattered Triskelion.</p></div>
    <div><b>Triskelion Reforged</b><p class="small">Runeforge the Shattered Triskelion at the Verisium Anvil; the process is free.</p></div>
    <div><b>The Aberration</b><p class="small">Makoru sails you to the Verisium Crater for the final encounter.</p></div>
+  </div>
+ </div>
+</section>
+
+
+
+<section class="page" id="page-decision">
+ <div class="grid">
+  <div class="card">
+   <h2>Expedition choice calculator</h2>
+   <p class="small muted">Compare two routes using your own conservative estimates. This is an expected-value model, not a drop-rate simulator or a promise of returns.</p>
+   <div class="callout goldbox">Balanced-profit rule: compare expected net Divine value per minute, while accounting for failure chance and the time lost on a failed attempt. Prefer the safer route when the hourly estimates are close.</div>
+   <div class="grid">
+    <div>
+     <h3>Option A · Safer / consistent</h3>
+     <label class="field">Expected gross value (Div)<input type="number" id="aGross" min="0" step="0.1" value="2"></label>
+     <label class="field">Entry / setup cost (Div)<input type="number" id="aCost" min="0" step="0.1" value="0.2"></label>
+     <label class="field">Time including loot sorting (min)<input type="number" id="aTime" min="1" step="1" value="8"></label>
+     <label class="field">Failure chance (%)<input type="number" id="aRisk" min="0" max="100" step="1" value="2"></label>
+     <label class="field">Extra loss if failed (Div)<input type="number" id="aLoss" min="0" step="0.1" value="0.2"></label>
+    </div>
+    <div>
+     <h3>Option B · Higher variance</h3>
+     <label class="field">Expected gross value (Div)<input type="number" id="bGross" min="0" step="0.1" value="3.5"></label>
+     <label class="field">Entry / setup cost (Div)<input type="number" id="bCost" min="0" step="0.1" value="0.4"></label>
+     <label class="field">Time including loot sorting (min)<input type="number" id="bTime" min="1" step="1" value="14"></label>
+     <label class="field">Failure chance (%)<input type="number" id="bRisk" min="0" max="100" step="1" value="10"></label>
+     <label class="field">Extra loss if failed (Div)<input type="number" id="bLoss" min="0" step="0.1" value="0.5"></label>
+    </div>
+   </div>
+   <button class="good" id="calcRoutes">Compare options</button>
+   <div class="grid three" style="margin-top:10px">
+    <div class="kpi"><div class="l">Option A · expected Div/h</div><div class="v" id="aRate">—</div><div class="small muted" id="aNet">Expected net: —</div></div>
+    <div class="kpi"><div class="l">Option B · expected Div/h</div><div class="v" id="bRate">—</div><div class="small muted" id="bNet">Expected net: —</div></div>
+    <div class="kpi"><div class="l">Balanced choice</div><div class="v" id="bestRoute" style="font-size:15px">Enter estimates</div><div class="small muted" id="routeReason">No values calculated yet.</div></div>
+   </div>
+   <p class="tiny muted">Formula: expected net = (gross − cost) × (1 − failure chance) − (extra failure loss × failure chance). Expected Div/h = expected net ÷ time × 60. Your inputs determine the result.</p>
+  </div>
+  <div class="card">
+   <h2>How to use the result</h2>
+   <ul>
+    <li>Use the same valuation basis for both options, ideally quick-sale prices rather than optimistic listings.</li>
+    <li>Include setup, map travel, deaths, backtracking and loot sorting in the time estimate.</li>
+    <li>Use a realistic failure rate from your own runs. If you have no sample yet, start with a cautious estimate and revise it later.</li>
+    <li>Re-run the comparison after a meaningful sample. One unusually valuable Logbook or boss drop should not dictate your whole strategy.</li>
+    <li>When the rates are close, choose the route with the lower failure chance and lower variance.</li>
+   </ul>
+   <div class="callout goodbox"><b>Important:</b> The calculator does not invent market prices or drop chances. Enter your own expected values, or use the Market tab as a reference and discount slow-moving / thinly listed items.</div>
   </div>
  </div>
 </section>
@@ -237,7 +293,7 @@ footer{padding:10px 14px;color:var(--muted);font-size:10px;text-align:center}
    <h2>How to interpret value</h2>
    <p><b>Use trade volume and listing count as context.</b> A high estimated price with very few listings or low volume may not be a reliable quick-sale value.</p>
    <p><b>Use realised sales in the profit log.</b> For a balanced profit/hour strategy, count items at the price you can actually sell them for, not the highest listing.</p>
-   <p class="small muted">The market list is not a recommendation to buy or sell; it is a price reference for farming decisions.</p>
+   <p class="small muted">The market list is not a recommendation to buy or sell; it is a price reference for farming decisions. Trend arrows reflect the API-provided sparkline only; they are not a 24-hour or 7-day forecast. The endpoint does not provide enough dependable history here to claim a full market trend.</p>
   </div>
  </div>
  <div class="card" style="margin-top:10px">
@@ -251,6 +307,8 @@ footer{padding:10px 14px;color:var(--muted);font-size:10px;text-align:center}
   <div class="kpi"><div class="l">Recorded runs</div><div class="v" id="runCount">0</div></div>
   <div class="kpi"><div class="l">Net profit</div><div class="v" id="netProfit">0.00 Div</div></div>
   <div class="kpi"><div class="l">Net profit / hour</div><div class="v" id="profitRate">0.00 Div/h</div></div>
+  <div class="kpi"><div class="l">Logbooks found</div><div class="v" id="totalBooks">0</div></div>
+  <div class="kpi"><div class="l">Deaths / failed runs</div><div class="v" id="totalFailures">0</div></div>
  </div>
  <div class="grid" style="margin-top:10px">
   <div class="card">
@@ -261,7 +319,10 @@ footer{padding:10px 14px;color:var(--muted);font-size:10px;text-align:center}
     <label class="field">Gross loot (Div)<input id="runGross" type="number" min="0" step="0.01" value="0"></label>
     <label class="field">Costs (Div)<input id="runCost" type="number" min="0" step="0.01" value="0"></label>
     <label class="field">Time (minutes)<input id="runMinutes" type="number" min="1" step="1" value="10"></label>
-    <label class="field">Notes<input id="runNotes" type="text" placeholder="Logbooks, runes, boss drop…"></label>
+    <label class="field">Strategy / setup<input id="runStrategy" type="text" placeholder="e.g. tablet stack + Logbook focus"></label>
+    <label class="field">Logbooks found<input id="runLogbooks" type="number" min="0" step="1" value="0"></label>
+    <label class="field">Deaths / failed encounters<input id="runFailures" type="number" min="0" step="1" value="0"></label>
+    <label class="field">Notes<input id="runNotes" type="text" placeholder="Runes, boss drop, special Remnant…"></label>
    </div>
    <div class="callout goodbox">Net = gross loot − costs. Profit/hour is calculated from total recorded minutes, so a quick low-value map and a slow high-value island can be compared fairly.</div>
    <button class="good" id="addRun">Add run to log</button>
@@ -276,11 +337,11 @@ footer{padding:10px 14px;color:var(--muted);font-size:10px;text-align:center}
  </div>
  <div class="card" style="margin-top:10px">
   <div class="row between"><h2 style="border:0;margin:0">Run history</h2><span class="small muted" id="historyCount">0 entries</span></div>
-  <div class="tablewrap"><table><thead><tr><th>Type / label</th><th class="right">Gross</th><th class="right">Costs</th><th class="right">Net</th><th class="right">Minutes</th><th>Notes</th><th></th></tr></thead><tbody id="historyBody"><tr><td colspan="7" class="muted">No runs recorded yet.</td></tr></tbody></table></div>
+  <div class="tablewrap"><table><thead><tr><th>Type / label</th><th class="right">Gross</th><th class="right">Costs</th><th class="right">Net</th><th class="right">Minutes</th><th class="right">Books</th><th class="right">Fails</th><th>Strategy / notes</th><th></th></tr></thead><tbody id="historyBody"><tr><td colspan="9" class="muted">No runs recorded yet.</td></tr></tbody></table></div>
  </div>
 </section>
 </main>
-<footer>Unofficial fan-made companion. Always verify the live in-game modifier text and current trade values. PoE2 / Path of Exile are trademarks of Grinding Gear Games.</footer>
+<footer>Unofficial fan-made companion. Always verify the live in-game modifier text and current trade values. Local browser data is not synced between devices. PoE2 / Path of Exile are trademarks of Grinding Gear Games.</footer>
 
 <script>
 "use strict";
@@ -429,8 +490,8 @@ function normalizeMarket(data,category) {
  return data.lines.map(line=>{
   const name=line.name||line.currencyTypeName||line.baseType||names.get(String(line.id))||String(line.id??"Unknown");
   const value=Number(line.primaryValue);
-  const volume=Number(line.volumePrimaryValue);
-  const listings=Number(line.listingCount);
+  const volume=line.volumePrimaryValue==null?NaN:Number(line.volumePrimaryValue);
+  const listings=line.listingCount==null?NaN:Number(line.listingCount);
   const trend=sparkTrend(line.sparkline||line.sparkLine);
   return {category,name,value,volume,listingCount:listings,trend};
  }).filter(x=>x.name!=="Unknown"&&Number.isFinite(x.value)&&x.value>0);
@@ -465,7 +526,7 @@ async function syncMarket() {
  } catch(err) {
   $("marketStatus").textContent="Unavailable";
   $("marketTimePill").textContent="Sync failed — "+err.message;
-  if(!marketItems.length)$("marketBody").innerHTML='<tr><td colspan="5" class="muted">Live feed unavailable. Open the file in a browser with network access, then retry. No placeholder prices are shown as live.</td></tr>';
+  if(!marketItems.length)$("marketBody").innerHTML='<tr><td colspan="5" class="muted">Live feed unavailable. Retry the sync when the Render service and poe.ninja are reachable. No placeholder prices are shown as live.</td></tr>';
  }
 }
 function renderMarket() {
@@ -485,36 +546,86 @@ $("marketSync").addEventListener("click",syncMarket);
 $("syncBtn").addEventListener("click",syncMarket);
 $("marketFilter").addEventListener("input",renderMarket);
 
+
+/* Build-aware modifier keyword scanner. Warnings are deliberately conservative and non-authoritative. */
+function scanModifier() {
+ const raw=$("modifierScan").value.toLowerCase();
+ const active={};document.querySelectorAll("[data-build]").forEach(el=>active[el.dataset.build]=el.checked);
+ const warnings=[];
+ const tests=[
+  ["physical",/(immune to physical|physical damage immunity|physical damage cannot)/,"Your selected physical-damage profile may be hard-countered."],
+  ["elemental",/(immune to fire|immune to cold|immune to lightning|elemental damage immunity|elemental damage cannot)/,"Possible elemental immunity: check whether it matches your main damage element."],
+  ["chaos",/(immune to chaos|chaos damage immunity|chaos damage cannot)/,"Your selected chaos-damage profile may be hard-countered."],
+  ["evasion",/(cannot be evaded|hits cannot be evaded|hits can.t be evaded|cannot evade)/,"Potentially dangerous for an evasion-dependent defence."],
+  ["leech",/(cannot leech|cannot be leeched|no leech|leech is disabled|cannot gain life from leech)/,"Potentially dangerous for leech-dependent sustain."],
+  ["recovery",/(recovery rate|less recovery|reduced recovery|life recovery|energy shield recovery|cannot recover)/,"Check carefully: this may undermine your recovery-dependent defence."]
+ ];
+ tests.forEach(([key,re,warning])=>{if(active[key]&&re.test(raw))warnings.push(warning);});
+ const box=$("dangerResult");
+ if(!raw){box.textContent="Select your build profile, then paste or type a Remnant modifier below to check for possible conflicts.";return;}
+ if(!warnings.length){box.textContent="No match found for the selected profile. This is not a safety guarantee: read the full in-game modifier and consider interactions not covered by the keyword scanner.";box.className="callout goodbox";}
+ else {box.textContent="Possible build danger: "+warnings.join(" ");box.className="callout warn";}
+}
+$("modifierScan").addEventListener("input",scanModifier);
+document.querySelectorAll("[data-build]").forEach(el=>el.addEventListener("change",scanModifier));
+
+/* Expected-value calculator: player-entered estimates only; no fabricated drop probabilities. */
+function numeric(id){const v=Number($(id).value);return Number.isFinite(v)?v:NaN;}
+function evaluateOption(prefix){
+ const gross=numeric(prefix+"Gross"),cost=numeric(prefix+"Cost"),mins=numeric(prefix+"Time"),risk=numeric(prefix+"Risk"),loss=numeric(prefix+"Loss");
+ if([gross,cost,mins,risk,loss].some(v=>!Number.isFinite(v))||gross<0||cost<0||mins<=0||risk<0||risk>100||loss<0)return null;
+ const probability=risk/100;
+ const expected=(gross-cost)*(1-probability)-loss*probability;
+ return {expected,rate:expected/(mins/60),risk};
+}
+function compareRoutes(){
+ const a=evaluateOption("a"),b=evaluateOption("b");
+ if(!a||!b){$("bestRoute").textContent="Check inputs";$("routeReason").textContent="Enter non-negative values, a time above zero and a failure chance from 0–100%.";return;}
+ $("aRate").textContent=a.rate.toFixed(2);$("aNet").textContent="Expected net: "+a.expected.toFixed(2)+" Div/run";
+ $("bRate").textContent=b.rate.toFixed(2);$("bNet").textContent="Expected net: "+b.expected.toFixed(2)+" Div/run";
+ const difference=Math.abs(a.rate-b.rate);
+ if(Math.abs(a.rate-b.rate)<0.01){$("bestRoute").textContent="Very close";$("routeReason").textContent="Rates are effectively tied; prefer the safer or simpler route.";}
+ else if(a.rate>b.rate){$("bestRoute").textContent="Option A";$("routeReason").textContent=(difference).toFixed(2)+" Div/h higher on these estimates.";}
+ else {$("bestRoute").textContent="Option B";$("routeReason").textContent=(difference).toFixed(2)+" Div/h higher on these estimates.";}
+}
+$("calcRoutes").addEventListener("click",compareRoutes);
+["aGross","aCost","aTime","aRisk","aLoss","bGross","bCost","bTime","bRisk","bLoss"].forEach(id=>$(id).addEventListener("change",compareRoutes));
+
 /* Run ledger in Divine-equivalent units entered by the player. */
 function totals() {
  const gross=runs.reduce((a,r)=>a+r.gross,0),cost=runs.reduce((a,r)=>a+r.cost,0),minutes=runs.reduce((a,r)=>a+r.minutes,0);
  const net=gross-cost,rate=minutes>0?net/(minutes/60):0;
- return {gross,cost,net,minutes,rate};
+ const books=runs.reduce((a,r)=>a+(Number(r.logbooks)||0),0);
+ const failures=runs.reduce((a,r)=>a+(Number(r.failures)||0),0);
+ return {gross,cost,net,minutes,rate,books,failures};
 }
 function renderRuns() {
  const t=totals();
  $("runCount").textContent=String(runs.length);
  $("netProfit").textContent=t.net.toFixed(2)+" Div";
  $("profitRate").textContent=t.rate.toFixed(2)+" Div/h";
+ $("totalBooks").textContent=String(t.books);
+ $("totalFailures").textContent=String(t.failures);
  $("totalRunsTop").textContent=String(runs.length);
  $("netTop").textContent=t.net.toFixed(1);
  $("rateTop").textContent=t.rate.toFixed(1);
  $("historyCount").textContent=runs.length+" entries";
  const body=$("historyBody");body.replaceChildren();
- if(!runs.length){body.innerHTML='<tr><td colspan="7" class="muted">No runs recorded yet.</td></tr>';return;}
+ if(!runs.length){body.innerHTML='<tr><td colspan="9" class="muted">No runs recorded yet.</td></tr>';return;}
  runs.forEach((r,i)=>{
   const tr=document.createElement("tr");
-  [r.type+(r.label?" · "+r.label:""),r.gross.toFixed(2),r.cost.toFixed(2),(r.gross-r.cost).toFixed(2),String(r.minutes),r.notes||""].forEach((v,j)=>{
-   const td=document.createElement("td");td.textContent=v;if(j>=1&&j<=4)td.className="right";tr.appendChild(td);
+  [r.type+(r.label?" · "+r.label:""),r.gross.toFixed(2),r.cost.toFixed(2),(r.gross-r.cost).toFixed(2),String(r.minutes),String(r.logbooks||0),String(r.failures||0),[r.strategy,r.notes].filter(Boolean).join(" · ")].forEach((v,j)=>{
+   const td=document.createElement("td");td.textContent=v;if(j>=1&&j<=6)td.className="right";tr.appendChild(td);
   });
   const td=document.createElement("td");const del=document.createElement("button");del.className="danger";del.textContent="×";del.title="Delete run";del.addEventListener("click",()=>{runs.splice(i,1);persist();renderRuns();});td.appendChild(del);tr.appendChild(td);body.appendChild(tr);
  });
 }
 $("addRun").addEventListener("click",()=>{
  const gross=Number($("runGross").value),cost=Number($("runCost").value),minutes=Number($("runMinutes").value);
- if(!Number.isFinite(gross)||!Number.isFinite(cost)||!Number.isFinite(minutes)||gross<0||cost<0||minutes<=0){alert("Enter valid non-negative loot and costs, and time greater than zero.");return;}
- runs.push({type:$("runType").value,label:$("runLabel").value.trim(),gross,cost,minutes,notes:$("runNotes").value.trim(),date:new Date().toISOString()});
- ["runLabel","runNotes"].forEach(id=>$(id).value="");$("runGross").value="0";$("runCost").value="0";
+ const logbooks=Number($("runLogbooks").value),failures=Number($("runFailures").value);
+ if(!Number.isFinite(gross)||!Number.isFinite(cost)||!Number.isFinite(minutes)||!Number.isInteger(logbooks)||!Number.isInteger(failures)||gross<0||cost<0||minutes<=0||logbooks<0||failures<0){alert("Enter valid non-negative loot, costs, Logbooks and failures, and time greater than zero.");return;}
+ runs.push({type:$("runType").value,label:$("runLabel").value.trim(),gross,cost,minutes,logbooks,failures,strategy:$("runStrategy").value.trim(),notes:$("runNotes").value.trim(),date:new Date().toISOString()});
+ ["runLabel","runNotes","runStrategy"].forEach(id=>$(id).value="");$("runGross").value="0";$("runCost").value="0";$("runLogbooks").value="0";$("runFailures").value="0";
  persist();renderRuns();
 });
 $("startTimer").addEventListener("click",startTimer);
@@ -522,7 +633,7 @@ $("pauseTimer").addEventListener("click",pauseTimer);
 $("resetTimer").addEventListener("click",resetTimer);
 $("clearRuns").addEventListener("click",()=>{if(confirm("Delete all recorded farming runs from this browser?")){runs=[];persist();renderRuns();}});
 $("exportCsv").addEventListener("click",()=>{
- const rows=[["Date","Type","Label","Gross Div","Costs Div","Net Div","Minutes","Notes"],...runs.map(r=>[r.date,r.type,r.label,r.gross,r.cost,r.gross-r.cost,r.minutes,r.notes])];
+ const rows=[["Date","Type","Label","Gross Div","Costs Div","Net Div","Minutes","Logbooks","Failures","Strategy","Notes"],...runs.map(r=>[r.date,r.type,r.label,r.gross,r.cost,r.gross-r.cost,r.minutes,r.logbooks||0,r.failures||0,r.strategy||"",r.notes||""])];
  const csv=rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
  const blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
  a.href=url;a.download="poe2-expedition-farming-log.csv";a.click();URL.revokeObjectURL(url);
@@ -533,6 +644,8 @@ renderChain();
 try{bossDone=JSON.parse(localStorage.getItem(STORAGE_KEY+"-bosses")||"[]");}catch(_){bossDone=[];}
 renderBosses();
 renderRuns();
+scanModifier();
+compareRoutes();
 tickTimer();
 setInterval(()=>{tickTimer();persist();},1000);
 syncMarket();
