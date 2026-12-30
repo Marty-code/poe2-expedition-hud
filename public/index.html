@@ -60,8 +60,9 @@ footer{padding:10px 14px;color:var(--muted);font-size:10px;text-align:center}
  <button data-page="grand">03 · Grand Expedition</button>
  <button data-page="ocean">04 · Ocean & bosses</button>
  <button data-page="decision">05 · Decision lab</button>
- <button data-page="market">06 · Market</button>
- <button data-page="profit">07 · Profit log</button>
+ <button data-page="runes">06 · Runes & Remnants</button>
+ <button data-page="market">07 · Market</button>
+ <button data-page="profit">08 · Profit log</button>
 </nav>
 <main>
 <section class="page active" id="page-overview">
@@ -278,6 +279,52 @@ footer{padding:10px 14px;color:var(--muted);font-size:10px;text-align:center}
    <div class="callout goodbox"><b>Important:</b> The calculator does not invent market prices or drop chances. Enter your own expected values, or use the Market tab as a reference and discount slow-moving / thinly listed items.</div>
   </div>
  </div>
+</section>
+
+
+<section class="page" id="page-runes">
+ <div class="callout goldbox"><b>Two different rune systems:</b> this page separates socketable currency runes (loot them according to live market value) from Expedition Runeshapes (the runes shown on Remnants). The highlighted in-game propagation slot is still authoritative; this guide does not assume a fixed chain.</div>
+ <div class="grid">
+  <div class="card">
+   <h2>Socketable runes · pickup guide</h2>
+   <p class="small muted">Uses the live poe.ninja Runes category already loaded by the Market tab. Prices are shown in the API's primary reference currency. Keep valuable items; don't pick up every low-value common rune just because it is a rune.</p>
+   <div class="row">
+    <label class="field grow">Keep threshold (market value)<input type="number" id="runeKeepThreshold" min="0" step="0.1" value="1"></label>
+    <span class="pill" id="runeGuideUnit">Market not synced</span>
+   </div>
+   <div class="pills"><span class="pill good">KEEP · above threshold</span><span class="pill warn">CHECK · rare / build-use candidate</span><span class="pill bad">LEAVE · below threshold</span></div>
+   <div class="tablewrap" style="margin-top:8px"><table><thead><tr><th>Call</th><th>Socketable</th><th class="right">Value</th><th class="right">Trend</th><th>Reason</th></tr></thead><tbody id="socketRuneBody"><tr><td colspan="5" class="muted">Sync the market feed to load live rune prices.</td></tr></tbody></table></div>
+   <p class="tiny muted" id="socketRuneCount">No live rune values yet.</p>
+  </div>
+  <div class="card">
+   <h2>Gas Arrow · build-use candidates</h2>
+   <p class="small muted">These are worth checking against your actual socket slots and PoB before selling. They are not a claim that every one is a best-in-slot upgrade.</p>
+   <ul>
+    <li><b>Countess Seske's Rune of Archery</b> — bow attacks fire an additional arrow. High-priority candidate to test for a bow attack build.</li>
+    <li><b>Farrul's Rune of the Hunt</b> — increased attack damage against Rare and Unique enemies. Useful single-target candidate.</li>
+    <li><b>Saqawal's Rune of Erosion</b> — increased Exposure Effect. Check whether your setup applies Exposure.</li>
+    <li><b>Farrul's Rune of the Chase</b> — movement speed in boots; quality-of-life / clear speed.</li>
+    <li><b>The Greatwolf's Rune of Claws</b> — added physical attack damage in gloves; compare with other glove socket options.</li>
+    <li><b>Fenumus' Rune of Agony</b> — extra Chaos damage; only value it highly if your damage scaling benefits from that portion.</li>
+   </ul>
+   <div class="callout warn">A socketable is permanently consumed when inserted and can only be replaced, not recovered. Don't socket a valuable rune just to test it; check the item tooltip and PoB first.</div>
+  </div>
+ </div>
+ <div class="grid" style="margin-top:10px">
+  <div class="card">
+   <h2>Expedition Runeshapes · what to favour</h2>
+   <p class="small muted">These affect excavated monsters or the Remnant itself. The ratings below focus on loot potential versus extra danger for a farming run.</p>
+   <label class="field">Filter Runeshapes<input type="text" id="runeshapeFilter" placeholder="Search rune or effect…"></label>
+   <div class="tablewrap" style="margin-top:8px"><table><thead><tr><th>Priority</th><th>Runeshape</th><th>Effect</th><th>Why / when</th></tr></thead><tbody id="runeshapeBody"></tbody></table></div>
+  </div>
+  <div class="card">
+   <h2>Remnant modifiers · take or avoid</h2>
+   <p class="small muted">Modifiers apply to monsters and chests from the explosive that destroys the Remnant and all later explosives. Read the entire in-game line before committing.</p>
+   <label class="field">Filter modifiers<input type="text" id="remnantFilter" placeholder="Search modifier, danger or reward…"></label>
+   <div class="tablewrap" style="margin-top:8px"><table><thead><tr><th>Call</th><th>Modifier</th><th>Reason</th></tr></thead><tbody id="remnantGuideBody"></tbody></table></div>
+  </div>
+ </div>
+ <div class="callout warn"><b>Gas Arrow safety rule:</b> if your current Gas Arrow setup deals its main damage as Fire, treat “Monsters are Immune to Fire Damage” as a hard stop. Immunity to your actual primary damage type is always a hard stop. Also be wary of “Hits can't be Evaded” (if relying on Evasion), always-critical hits, extra damage, attack speed, and Fire Resistance penetration. A good reward is not worth bricking or repeatedly dying in the encounter.</div>
 </section>
 
 <section class="page" id="page-market">
@@ -520,6 +567,7 @@ async function syncMarket() {
   marketItems=next;
   window.marketPrimary=primary;
   renderMarket();
+  renderRuneGuide();
   const now=new Date();
   $("marketStatus").textContent="Live · "+now.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
   $("marketTimePill").textContent="Updated "+now.toLocaleString();
@@ -542,9 +590,96 @@ function renderMarket() {
   body.appendChild(tr);
  });
 }
+
+/* Rune guide: live socketable prices plus a curated Expedition Runeshape / Remnant decision reference. */
+const runeshapeGuide = [
+ ["PRIORITY","Opulent Rune","Monsters gain increased Rarity","Best general loot-focused rune effect; increases rarity of monster drops."],
+ ["PRIORITY","Power Rune","Runes gain Empowered","Amplifies other runes; strongest when it affects a valuable runeshape combination."],
+ ["PRIORITY","Death Rune","Slain monsters may merge into stronger monsters","More dangerous, stronger monsters; favour when the chain and build can handle it."],
+ ["PRIORITY","Time Rune","Slain monsters may respawn as a higher rarity","Can create more valuable rare monsters, at the cost of longer fights."],
+ ["GOOD","Bond Rune","Rare monsters may transfer a modifier on death; Remnant spawns more rares with more modifiers","More rare monsters and modifiers; good upside, but adds substantial danger."],
+ ["SITUATIONAL","Wisdom Rune","Monsters grant increased Experience","XP value only; no direct item-loot bonus."],
+ ["LOW","Fire Rune / Cold Rune / Lightning Rune","Monsters gain extra elemental damage","Mostly adds danger, not a direct loot multiplier."],
+ ["LOW","Adaptive Rune / Arcane Rune / Life Rune","Monster adaptation, extra Energy Shield or shared Life","Primarily defensive / time-cost modifiers; usually not a farming priority."],
+ ["CAUTION","Bloodletting Rune","Monsters leech Life; cannot be leeched from; inflict Corrupted Blood on hit","Can slow fights and add a dangerous ailment."],
+ ["CAUTION","Celestial Rune","Monsters may cause Fire, Cold and Lightning explosions on death","Death explosions add risk, especially in dense packs."],
+ ["CAUTION","Cyclonic Rune","Monsters can inflict Exposure, Armour Break and Wither","Extra incoming pressure; not a loot bonus."],
+ ["CAUTION","Earth Rune / Moon Rune / Sky Rune / Tidal Rune","Remnant conjures Earthly Spires, moon beams, elemental tornados or tidal waves","Adds hazards to the Remnant; avoid if they make the area unsafe."],
+ ["CAUTION","Electrocuting Rune / Toxic Rune / Volcanic Rune","Extra elemental damage and/or Electrocute, Poison or Ignite effects","Adds damage and ailments; only accept if reward justifies it."],
+ ["CAUTION","Momentum Rune / Rage Rune","Monsters gain movement speed or periodically Enrage","Can make the encounter much faster and more dangerous."],
+ ["CAUTION","Oath Rune / Soul Rune","Monsters summon allies or gain Union of Souls","More monster density / shared power; increases fight duration and difficulty."],
+ ["CAUTION","Prismatic Rune / Tempest Rune","Elemental resistance and ailment interactions; monsters resist Shock / Chill","Can undermine elemental ailment-based damage and lengthen fights."],
+ ["CAUTION","Protective Rune / Ward Rune (Runeshape) / Stone Rune (Runeshape)","Proximity shields, Runic Ward, armour and stun resistance","Defensive monster effects; usually poor for speed farming."],
+ ["CAUTION","Rebirth Rune (Runeshape)","Monsters have a chance to Rebirth on death","Adds extra phases / time; low priority for profit per hour."],
+ ["CAUTION","Vision Rune","Monsters reflect Curses, Shock and Chill","Avoid if your damage or control relies on those effects."]
+];
+const remnantGuide = [
+ ["TAKE","20% increased Quantity of Items Dropped by Monsters","Direct monster loot quantity."],
+ ["TAKE","20% increased Quantity of Items Found in Excavated Chests","Direct chest loot quantity."],
+ ["TAKE","40% increased Rarity of Items Dropped by Monsters","Good monster-drop rarity."],
+ ["TAKE","40% increased Rarity of Items Found in Excavated Chests","Good chest rarity."],
+ ["TAKE","Runic Monsters are Duplicated","More Runic Monsters and more chances at their drops; expect a harder encounter."],
+ ["TAKE","50% increased number of Rare Monsters","More rares and potential drops; good if clear speed is comfortable."],
+ ["TAKE","50% increased number of Magic Monsters","More monsters; useful when paired with quantity / rarity."],
+ ["TAKE","20% increased Pack size","More monsters; can support quantity and other monster scaling."],
+ ["TAKE","Adds an Inscribable slot to the Remnant","Extra inscription / reward opportunity; inspect what it enables."],
+ ["TAKE / CHECK","Contains an Azmeri Spirit","Potential extra reward; check the spirit and the encounter danger."],
+ ["CHECK","15–20% increased Rarity of Items Dropped by Monsters","Useful, but lower than the 40% rarity option."],
+ ["CHECK","Blessed by Kaom","Special Remnant effect; read the in-game reward before committing."],
+ ["LOW","Monsters grant 100% / 200% increased Experience","XP only; little direct currency value."],
+ ["STOP if Fire main damage","Monsters are Immune to Fire Damage","Hard counter if your Gas Arrow setup deals its main damage as Fire."],
+ ["STOP if matching damage","Monsters are Immune to Physical / Cold / Lightning / Chaos Damage","Never take immunity to your primary damage type."],
+ ["AVOID / CHECK","Monsters have +30% to all Resistances (+10% maximum Resistances)","Makes monsters substantially harder to kill."],
+ ["AVOID / CHECK","Monsters Penetrate 30% Fire / Cold / Lightning Resistance or 20% Chaos Resistance","Raises incoming damage against your matching resistance."],
+ ["AVOID / CHECK","Monsters deal 20% increased Damage; gain 12% extra Chaos or 20% extra elemental damage","Higher incoming damage; dangerous in a juiced chain."],
+ ["AVOID / CHECK","Monsters' Hits are always Critical Hits","Large spike-damage risk."],
+ ["AVOID / CHECK","Monsters' Hits can't be Evaded","Major danger if your defence relies on Evasion."],
+ ["AVOID / CHECK","Monsters have 15% increased Attack Speed (also 25% Cast Speed and 15% Movement Speed)","Faster attacks, spells and movement reduce reaction time."],
+ ["AVOID / CHECK","Monsters have 30% increased Attack Speed while on Low Life (also Cast Speed and Movement Speed)","Dangerous finishing phase; can cause sudden deaths."],
+ ["AVOID / CHECK","Monsters do not grant Flask Charges when Slain","Can remove an important source of flask sustain."],
+ ["AVOID / CHECK","Life cannot be Leeched from Monsters / Monsters are Hexproof","Dangerous if the build relies on leech or curses."],
+ ["AVOID / CHECK","Runic Monsters regenerate 15% of maximum Life every 4 seconds","Slows kills and reduces profit per hour."],
+ ["AVOID / CHECK","Monsters have 100% increased Elemental Ailment Threshold","Bad for ailment-based damage and control."],
+ ["AVOID / CHECK","Monsters Poison on Hit / Attacks inflict Bleeding","Adds damaging ailments; check your mitigation and recovery."]
+];
+function appendGuideRow(body, cells, cls) {
+ const tr=document.createElement("tr");
+ cells.forEach((value,i)=>{const td=document.createElement("td");td.textContent=value;if(i===0){td.className=cls||"";}tr.appendChild(td);});
+ body.appendChild(tr);
+}
+function renderRuneGuide() {
+ const threshold=Math.max(0,Number($("runeKeepThreshold")?.value)||0);
+ $("runeGuideUnit").textContent=window.marketPrimary||"Awaiting market";
+ const runeBody=$("socketRuneBody");runeBody.replaceChildren();
+ const runes=marketItems.filter(x=>x.category==="Runes").sort((a,b)=>b.value-a.value);
+ const named=/perfect|ancient|greater|rune of|aldur|astrid|cadigan|countess|courtesan|craiceann|farrul|fenumus|hestra|saqawal|thane|greatwolf/i;
+ const rows=runes.map(item=>{
+  let call,reason,cls;
+  if(item.value>=threshold){call="KEEP";reason="Live value meets your keep threshold.";cls="green";}
+  else if(named.test(item.name)){call="CHECK";reason="High-tier or named rune: check use / sale value before leaving.";cls="gold";}
+  else if(item.value>=threshold*0.5){call="CHECK";reason="Near your threshold; keep if inventory space allows.";cls="gold";}
+  else {call="LEAVE";reason="Below your selected value threshold; pick up only if you need it.";cls="red";}
+  return {item,call,reason,cls};
+ });
+ rows.forEach(({item,call,reason,cls})=>appendGuideRow(runeBody,[call,item.name,item.value.toFixed(2),item.trend,reason],cls));
+ $("socketRuneCount").textContent=runes.length?runes.length+" live socketable rune listings · sorted highest value first. Keep threshold: "+threshold.toFixed(2)+" "+(window.marketPrimary||"reference units")+".":"No rune prices returned. Press Sync market; no prices are fabricated.";
+ if(!runes.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.className="muted";td.textContent="No live rune values yet. Sync the market feed.";tr.appendChild(td);runeBody.appendChild(tr);}
+ const runeshapeBody=$("runeshapeBody");runeshapeBody.replaceChildren();
+ const q=($("runeshapeFilter").value||"").toLowerCase().trim();
+ runeshapeGuide.filter(r=>r.join(" ").toLowerCase().includes(q)).forEach(r=>appendGuideRow(runeshapeBody,r,r[0]==="PRIORITY"?"green":r[0]==="GOOD"?"purple":r[0]==="CAUTION"?"gold":""));
+ if(!runeshapeBody.children.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=4;td.textContent="No matching Runeshapes.";tr.appendChild(td);runeshapeBody.appendChild(tr);}
+ const remnantBody=$("remnantGuideBody");remnantBody.replaceChildren();
+ const rq=($("remnantFilter").value||"").toLowerCase().trim();
+ remnantGuide.filter(r=>r.join(" ").toLowerCase().includes(rq)).forEach(r=>appendGuideRow(remnantBody,r,r[0].startsWith("TAKE")?"green":r[0].startsWith("STOP")?"red":r[0].startsWith("AVOID")?"gold":""));
+ if(!remnantBody.children.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=3;td.textContent="No matching modifiers.";tr.appendChild(td);remnantBody.appendChild(tr);}
+}
+
 $("marketSync").addEventListener("click",syncMarket);
 $("syncBtn").addEventListener("click",syncMarket);
 $("marketFilter").addEventListener("input",renderMarket);
+$("runeKeepThreshold").addEventListener("input",renderRuneGuide);
+$("runeshapeFilter").addEventListener("input",renderRuneGuide);
+$("remnantFilter").addEventListener("input",renderRuneGuide);
 
 
 /* Build-aware modifier keyword scanner. Warnings are deliberately conservative and non-authoritative. */
@@ -644,6 +779,7 @@ renderChain();
 try{bossDone=JSON.parse(localStorage.getItem(STORAGE_KEY+"-bosses")||"[]");}catch(_){bossDone=[];}
 renderBosses();
 renderRuns();
+renderRuneGuide();
 scanModifier();
 compareRoutes();
 tickTimer();
@@ -656,8 +792,9 @@ document.addEventListener("keydown",e=>{
  if(e.key==="2")navTo("maps");
  if(e.key==="3")navTo("grand");
  if(e.key==="4")navTo("ocean");
- if(e.key==="5")navTo("market");
- if(e.key==="6")navTo("profit");
+ if(e.key==="6")navTo("runes");
+ if(e.key==="7")navTo("market");
+ if(e.key==="8")navTo("profit");
 });
 </script>
 </body>
