@@ -37,7 +37,15 @@ table{width:100%;border-collapse:collapse;font-size:12px}th{text-align:left;colo
 .progress{height:7px;background:#252e3d;border-radius:20px;overflow:hidden}.progress>span{display:block;height:100%;background:linear-gradient(90deg,#a46e20,#f4c45d);width:0}
 .kpi{background:#0d131e;border:1px solid var(--line);border-radius:8px;padding:9px}.kpi .v{font-size:20px;font-weight:850;color:var(--gold);font-variant-numeric:tabular-nums}.kpi .l{font-size:10px;color:var(--muted);text-transform:uppercase}
 .step{display:grid;grid-template-columns:32px 1fr auto;gap:8px;align-items:center;background:#192130;padding:8px;border-radius:6px;margin:5px 0}.stepno{color:var(--gold);font-weight:900;font-size:15px}
-.explosive{display:grid;grid-template-columns:28px 1fr 1fr 1fr auto;gap:6px;align-items:center;padding:6px;border-bottom:1px solid #263044}.explosive input,.explosive select{padding:5px;font-size:11px}
+.explosive{display:grid;grid-template-columns:28px 1fr 1fr 1fr auto;gap:6px;align-items:center;padding:6px;border-bottom:1px solid #263044}
+.grand-rune-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:9px}
+.grand-rune-pick{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;background:#192130;border:1px solid #344055;padding:9px 10px;min-height:40px}
+.grand-rune-pick .rune-mark{width:19px;height:19px;flex:0 0 19px;border:1px solid #65748a;border-radius:5px;display:grid;place-items:center;color:transparent;font-size:12px}
+.grand-rune-pick.taken{background:#153328;border-color:#268363;color:#aaf0d3;text-decoration:line-through;opacity:.86}
+.grand-rune-pick.taken .rune-mark{background:#1b7554;border-color:#43d19e;color:#fff}
+@media(max-width:950px){.grand-rune-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:680px){.grand-rune-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.explosive input,.explosive select{padding:5px;font-size:11px}
 hr{border:0;border-top:1px solid var(--line);margin:10px 0}
 footer{padding:10px 14px;color:var(--muted);font-size:10px;text-align:center}
 @media(max-width:950px){.grid.three{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -180,6 +188,16 @@ footer{padding:10px 14px;color:var(--muted);font-size:10px;text-align:center}
    <div class="row"><button class="ghost" id="clearChain">Clear chain</button><button class="good" id="completeChain">Mark all placed</button></div>
   </div>
  </div>
+ <div class="card" style="margin-top:10px">
+  <div class="row between">
+   <div><h2 style="border:0;margin:0">Grand Expedition · rune pickup tracker</h2><p class="small muted">Click each rune as you collect it. Green + tick means already picked up.</p></div>
+   <b id="grandRuneCount" class="gold">0 / 33 collected</b>
+  </div>
+  <div class="progress" style="margin:8px 0"><span id="grandRuneProgress"></span></div>
+  <div class="grand-rune-grid" id="grandRuneGrid" aria-label="Grand Expedition rune pickup checklist"></div>
+  <div class="row between" style="margin-top:9px"><span class="tiny muted">Saved in this browser automatically. Click a checked rune again to undo.</span><button class="ghost" id="resetGrandRunes">Reset run</button></div>
+ </div>
+
  <div class="grid" style="margin-top:10px">
   <div class="card">
    <h2>What to record while planning</h2>
@@ -487,6 +505,53 @@ function updateChainProgress() {
 $("clearChain").addEventListener("click",()=>{chainState=[];renderChain();persist();});
 $("completeChain").addEventListener("click",()=>{chainState=Array.from({length:15},(_,i)=>({...chainState[i],placed:true}));renderChain();persist();});
 
+/* Grand Expedition rune pickup tracker: independent per-browser run checklist. */
+const grandRuneNames = ["Opulent Rune","Power Rune","Oath Rune","Death Rune","Soul Rune","Time Rune","Bond Rune","Wisdom Rune","Fire Rune","Cold Rune","Lightning Rune","Adaptive Rune","Arcane Rune","Life Rune","Bloodletting Rune","Celestial Rune","Cyclonic Rune","Earth Rune","Moon Rune","Sky Rune","Tidal Rune","Electrocuting Rune","Toxic Rune","Volcanic Rune","Momentum Rune","Rage Rune","Prismatic Rune","Tempest Rune","Protective Rune","Ward Rune","Stone Rune","Rebirth Rune","Vision Rune"];
+let grandRunesTaken = [];
+function loadGrandRunes() {
+ try {
+  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY+"-grand-runes") || "[]");
+  grandRunesTaken = Array.isArray(saved) ? saved.filter(name=>grandRuneNames.includes(name)) : [];
+ } catch (_) { grandRunesTaken = []; }
+}
+function saveGrandRunes() {
+ try { localStorage.setItem(STORAGE_KEY+"-grand-runes", JSON.stringify(grandRunesTaken)); } catch (_) {}
+}
+function renderGrandRuneTracker() {
+ const root=$("grandRuneGrid");
+ if(!root)return;
+ root.replaceChildren();
+ grandRuneNames.forEach(name=>{
+  const taken=grandRunesTaken.includes(name);
+  const btn=document.createElement("button");
+  btn.type="button";
+  btn.className="grand-rune-pick"+(taken?" taken":"");
+  btn.setAttribute("aria-pressed",String(taken));
+  btn.setAttribute("aria-label",name+(taken?", collected":", not collected"));
+  const label=document.createElement("span");label.textContent=name;
+  const mark=document.createElement("span");mark.className="rune-mark";mark.textContent="✓";
+  btn.append(label,mark);
+  btn.addEventListener("click",()=>{
+   if(grandRunesTaken.includes(name))grandRunesTaken=grandRunesTaken.filter(x=>x!==name);
+   else grandRunesTaken.push(name);
+   saveGrandRunes();
+   renderGrandRuneTracker();
+  });
+  root.appendChild(btn);
+ });
+ const count=grandRunesTaken.length;
+ $("grandRuneCount").textContent=count+" / "+grandRuneNames.length+" collected";
+ $("grandRuneProgress").style.width=(count/grandRuneNames.length*100)+"%";
+}
+$("resetGrandRunes").addEventListener("click",()=>{
+ if(!grandRunesTaken.length)return;
+ if(confirm("Reset the Grand Expedition rune pickup checklist for a new run?")){
+  grandRunesTaken=[];
+  saveGrandRunes();
+  renderGrandRuneTracker();
+ }
+});
+
 /* Core Expedition progression chain, verified against 1.0 guide data. */
 const bosses=[
  ["Medved, the Fallen Seer","Sprawling Jungle","Makoru's first Logbook; drops Vorana's Logbook."],
@@ -778,6 +843,8 @@ $("exportCsv").addEventListener("click",()=>{
 });
 
 safeLoad();
+loadGrandRunes();
+renderGrandRuneTracker();
 renderChain();
 try{bossDone=JSON.parse(localStorage.getItem(STORAGE_KEY+"-bosses")||"[]");}catch(_){bossDone=[];}
 renderBosses();
