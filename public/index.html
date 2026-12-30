@@ -287,9 +287,9 @@ footer{padding:10px 14px;color:var(--muted);font-size:10px;text-align:center}
  <div class="grid">
   <div class="card">
    <h2>Socketable runes · pickup guide</h2>
-   <p class="small muted">Uses the live poe.ninja Runes category already loaded by the Market tab. Prices are shown in the API's primary reference currency. Keep valuable items; don't pick up every low-value common rune just because it is a rune.</p>
+   <p class="small muted">Uses the live poe.ninja Runes category already loaded by the Market tab. Prices are shown in the API's primary reference currency. Default rule: KEEP at 5+ reference units, CHECK 2–5, LEAVE below 2. Thinly traded or oddly priced runes are downgraded to CHECK.</p>
    <div class="row">
-    <label class="field grow">Keep threshold (market value)<input type="number" id="runeKeepThreshold" min="0" step="0.1" value="1"></label>
+    <label class="field grow">Auto-keep threshold (market value)<input type="number" id="runeKeepThreshold" min="0" step="0.1" value="5"></label>
     <span class="pill" id="runeGuideUnit">Market not synced</span>
    </div>
    <div class="pills"><span class="pill good">KEEP · above threshold</span><span class="pill warn">CHECK · rare / build-use candidate</span><span class="pill bad">LEAVE · below threshold</span></div>
@@ -651,21 +651,24 @@ function appendGuideRow(body, cells, cls) {
 }
 function renderRuneGuide() {
  const threshold=Math.max(0,Number($("runeKeepThreshold")?.value)||0);
+ const checkFloor=Math.min(2,threshold);
  $("runeGuideUnit").textContent=window.marketPrimary||"Awaiting market";
  const runeBody=$("socketRuneBody");runeBody.replaceChildren();
  const runes=marketItems.filter(x=>x.category==="Runes").sort((a,b)=>b.value-a.value);
- const named=/perfect|ancient|greater|rune of|aldur|astrid|cadigan|countess|courtesan|craiceann|farrul|fenumus|hestra|saqawal|thane|greatwolf/i;
+ const named=/aldur|cadigan|emergent|greater rune of|perfect|countess|courtesan|craiceann|farrul|fenumus|greatwolf|saqawal|thane|vision rune|charging rune|inspiration rune/i;
  const rows=runes.map(item=>{
+  const volume=Number(item.volume), listings=Number(item.listingCount);
+  const thin=(Number.isFinite(listings)&&listings>0&&listings<20)||(Number.isFinite(volume)&&volume>0&&volume<20);
   let call,reason,cls;
-  if(item.value>=threshold){call="KEEP";reason="Live value meets your keep threshold.";cls="green";}
-  else if(named.test(item.name)){call="CHECK";reason="High-tier or named rune: check use / sale value before leaving.";cls="gold";}
-  else if(item.value>=threshold*0.5){call="CHECK";reason="Near your threshold; keep if inventory space allows.";cls="gold";}
-  else {call="LEAVE";reason="Below your selected value threshold; pick up only if you need it.";cls="red";}
-  return {item,call,reason,cls};
+  if(item.value>=threshold && !thin){call="KEEP";reason="At or above your keep threshold, with some market activity.";cls="green";}
+  else if(item.value>=threshold){call="CHECK";reason="Price clears threshold, but market is thin; verify a live trade before relying on the estimate.";cls="gold";}
+  else if(item.value>=checkFloor || named.test(item.name)){call="CHECK";reason=thin?"Thin market or specialist rune: check actual listings / build use.":"Borderline value or a potentially valuable named rune; pick up if space allows.";cls="gold";}
+  else {call="LEAVE";reason="Below your pickup floor; only take it if you need it for crafting.";cls="red";}
+  return {item,call,reason,cls,thin};
  });
- rows.forEach(({item,call,reason,cls})=>appendGuideRow(runeBody,[call,item.name,item.value.toFixed(2),item.trend,reason],cls));
- $("socketRuneCount").textContent=runes.length?runes.length+" live socketable rune listings · sorted highest value first. Keep threshold: "+threshold.toFixed(2)+" "+(window.marketPrimary||"reference units")+".":"No rune prices returned. Press Sync market; no prices are fabricated.";
- if(!runes.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.className="muted";td.textContent="No live rune values yet. Sync the market feed.";tr.appendChild(td);runeBody.appendChild(tr);}
+ rows.forEach(({item,call,reason,cls,thin})=>appendGuideRow(runeBody,[call,item.name,item.value.toFixed(2),item.trend,reason+(thin?" · thin market":"")],cls));
+ $("socketRuneCount").textContent=runes.length?runes.length+" live socketable rune listings · sorted by estimated value. KEEP ≥ "+threshold.toFixed(2)+", CHECK ≥ "+checkFloor.toFixed(2)+" or thin/specialist, otherwise LEAVE. Values are indicative, not guaranteed sale prices.":"No live rune values yet. Press Sync market; no prices are fabricated.";
+ if(!runes.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.className="muted";td.textContent="No rune prices returned. Sync the market feed.";tr.appendChild(td);runeBody.appendChild(tr);}
  const runeshapeBody=$("runeshapeBody");runeshapeBody.replaceChildren();
  const q=($("runeshapeFilter").value||"").toLowerCase().trim();
  runeshapeGuide.filter(r=>r.join(" ").toLowerCase().includes(q)).forEach(r=>appendGuideRow(runeshapeBody,r,r[0]==="PRIORITY"?"green":r[0]==="GOOD"?"purple":r[0]==="CAUTION"?"gold":""));
@@ -675,7 +678,6 @@ function renderRuneGuide() {
  remnantGuide.filter(r=>r.join(" ").toLowerCase().includes(rq)).forEach(r=>appendGuideRow(remnantBody,r,r[0].startsWith("TAKE")?"green":r[0].startsWith("STOP")?"red":r[0].startsWith("AVOID")?"gold":""));
  if(!remnantBody.children.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=3;td.textContent="No matching modifiers.";tr.appendChild(td);remnantBody.appendChild(tr);}
 }
-
 $("marketSync").addEventListener("click",syncMarket);
 $("syncBtn").addEventListener("click",syncMarket);
 $("marketFilter").addEventListener("input",renderMarket);
